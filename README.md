@@ -6,7 +6,18 @@
 
 ---
 
+## 系统要求
 
+| 项 | 要求 |
+|---|---|
+| 系统 | **ColorOS 17**（Android 17）—— 模块 hook 的是 ColorOS 的 `StatBatteryMeterView`，其它厂商 ROM 不适用 |
+| 框架 | **LSPosed**（需 Zygisk / KernelSU / Magisk 之一）|
+| Xposed API | **libxposed 102+**（LSPosed v2.1.0 已支持）|
+| Android | **14 及以上**（minSdk 34，targetSdk 37）|
+
+> 说明：本模块只会 hook 系统界面（`com.android.systemui`），在作用域里勾选即可。
+
+---
 
 ## 使用 / 调整
 
