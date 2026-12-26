@@ -46,4 +46,4 @@ captures/
 Thumbs.db
 
 # ===== 本地发布目录（APK 走 GitHub Releases，不入库）=====
-dist/*.apk
+dist/
