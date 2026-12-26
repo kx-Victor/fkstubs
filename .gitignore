@@ -1,0 +1,49 @@
+# ===== 本地环境 / 隐私（绝对不要提交）=====
+# 含本机 SDK 绝对路径（C:\Users\<你的用户名>\...）
+local.properties
+
+# 签名信息
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+signing.properties
+
+# ===== 构建产物 =====
+build/
+app/build/
+.gradle/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# ===== IDE / 本机状态 =====
+.idea/workspace.xml
+.idea/caches/
+.idea/shelf/
+.idea/libraries/
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetDropDown.xml
+.idea/runConfigurations.xml
+.idea/modules.xml
+*.iml
+*.ipr
+*.iws
+
+# ===== 日志 / 临时文件 =====
+*.log
+*.hprof
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# ===== 本地发布目录（APK 走 GitHub Releases，不入库）=====
+dist/*.apk

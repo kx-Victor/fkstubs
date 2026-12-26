@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">信号电池融合</string>
+    <string name="module_description">把状态栏电池图标替换成「网络制式 + 电量 + 网速」的括号卡片</string>
+</resources>
