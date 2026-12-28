@@ -88,101 +88,127 @@ class SettingsActivity : Activity() {
     private fun addGroups(root: LinearLayout) {
         // ---- 网络制式 ----
         group(root, "网络制式") {
-            sizeSlider(root, "字号", config.networkTypeSize,
-                BatteryStyleConfig.MIN_TEXT, BatteryStyleConfig.MAX_NETWORK_TYPE_SIZE,
-                StyleConfigProvider.KEY_NETWORK_TYPE_SIZE,
+            showSwitch(root, "显示",
+                get = { config.showNetworkType },
+                set = { config = config.copy(showNetworkType = it) })
+
+            stepperRow(root, "字号", config.networkTypeSize,
+                step = 0.1f,
+                min = BatteryStyleConfig.MIN_TEXT, max = BatteryStyleConfig.MAX_NETWORK_TYPE_SIZE,
                 get = { config.networkTypeSize },
                 set = { config = config.copy(networkTypeSize = it) })
 
-            offsetButtons(root, "上下偏移（正=下）", config.networkOffsetY,
-                BatteryStyleConfig.MAX_NETWORK_OFFSET,
+            stepperRow(root, "上下偏移（正=下）", config.networkOffsetY,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_NETWORK_OFFSET,
+                max = BatteryStyleConfig.MAX_NETWORK_OFFSET,
                 get = { config.networkOffsetY },
                 set = { config = config.copy(networkOffsetY = it) })
 
-            offsetButtons(root, "左右偏移", config.networkOffsetX,
-                BatteryStyleConfig.MAX_NETWORK_OFFSET,
+            stepperRow(root, "左右偏移", config.networkOffsetX,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_NETWORK_OFFSET,
+                max = BatteryStyleConfig.MAX_NETWORK_OFFSET,
                 get = { config.networkOffsetX },
                 set = { config = config.copy(networkOffsetX = it) })
         }
 
         // ---- 信号格 ----
         group(root, "信号格") {
-            sizeSlider(root, "高度", config.signalHeight,
-                BatteryStyleConfig.MIN_SIGNAL, BatteryStyleConfig.MAX_SIGNAL_HEIGHT,
-                StyleConfigProvider.KEY_SIGNAL_HEIGHT,
+            showSwitch(root, "显示",
+                get = { config.showSignal },
+                set = { config = config.copy(showSignal = it) })
+
+            stepperRow(root, "高度", config.signalHeight,
+                step = 0.1f,
+                min = BatteryStyleConfig.MIN_SIGNAL, max = BatteryStyleConfig.MAX_SIGNAL_HEIGHT,
                 get = { config.signalHeight },
                 set = { config = config.copy(signalHeight = it) })
 
-            offsetButtons(root, "上下偏移（正=下）", config.signalOffsetY,
-                BatteryStyleConfig.MAX_NETWORK_OFFSET,
+            stepperRow(root, "上下偏移（正=下）", config.signalOffsetY,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_NETWORK_OFFSET,
+                max = BatteryStyleConfig.MAX_NETWORK_OFFSET,
                 get = { config.signalOffsetY },
                 set = { config = config.copy(signalOffsetY = it) })
 
-            offsetButtons(root, "左右偏移", config.signalOffsetX,
-                BatteryStyleConfig.MAX_NETWORK_OFFSET,
+            stepperRow(root, "左右偏移", config.signalOffsetX,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_NETWORK_OFFSET,
+                max = BatteryStyleConfig.MAX_NETWORK_OFFSET,
                 get = { config.signalOffsetX },
                 set = { config = config.copy(signalOffsetX = it) })
         }
 
         // ---- 电量数字 ----
         group(root, "电量数字") {
-            sizeSlider(root, "字号", config.batteryNumberSize,
-                BatteryStyleConfig.MIN_TEXT, BatteryStyleConfig.MAX_BATTERY_NUMBER_SIZE,
-                StyleConfigProvider.KEY_BATTERY_NUMBER_SIZE,
+            showSwitch(root, "显示",
+                get = { config.showBatteryNumber },
+                set = { config = config.copy(showBatteryNumber = it) })
+
+            stepperRow(root, "字号", config.batteryNumberSize,
+                step = 0.1f,
+                min = BatteryStyleConfig.MIN_TEXT, max = BatteryStyleConfig.MAX_BATTERY_NUMBER_SIZE,
                 get = { config.batteryNumberSize },
                 set = { config = config.copy(batteryNumberSize = it) })
 
-            offsetButtons(root, "上下偏移（正=下）", config.numberOffsetY,
-                BatteryStyleConfig.MAX_NETWORK_OFFSET,
+            stepperRow(root, "上下偏移（正=下）", config.numberOffsetY,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_NETWORK_OFFSET,
+                max = BatteryStyleConfig.MAX_NETWORK_OFFSET,
                 get = { config.numberOffsetY },
                 set = { config = config.copy(numberOffsetY = it) })
 
-            offsetButtons(root, "左右偏移", config.numberOffsetX,
-                BatteryStyleConfig.MAX_NETWORK_OFFSET,
+            stepperRow(root, "左右偏移", config.numberOffsetX,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_NETWORK_OFFSET,
+                max = BatteryStyleConfig.MAX_NETWORK_OFFSET,
                 get = { config.numberOffsetX },
                 set = { config = config.copy(numberOffsetX = it) })
         }
 
         // ---- 网速 ----
         group(root, "网速") {
-            sizeSlider(root, "字号", config.speedSize,
-                BatteryStyleConfig.MIN_TEXT, BatteryStyleConfig.MAX_SPEED_SIZE,
-                StyleConfigProvider.KEY_SPEED_SIZE,
+            showSwitch(root, "显示",
+                get = { config.showSpeed },
+                set = { config = config.copy(showSpeed = it) })
+
+            stepperRow(root, "字号", config.speedSize,
+                step = 0.1f,
+                min = BatteryStyleConfig.MIN_TEXT, max = BatteryStyleConfig.MAX_SPEED_SIZE,
                 get = { config.speedSize },
                 set = { config = config.copy(speedSize = it) })
 
-            offsetButtons(root, "上下偏移（正=下）", config.speedOffsetY,
-                BatteryStyleConfig.MAX_NETWORK_OFFSET,
+            stepperRow(root, "上下偏移（正=下）", config.speedOffsetY,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_NETWORK_OFFSET,
+                max = BatteryStyleConfig.MAX_NETWORK_OFFSET,
                 get = { config.speedOffsetY },
                 set = { config = config.copy(speedOffsetY = it) })
 
-            offsetButtons(root, "左右偏移", config.speedOffsetX,
-                BatteryStyleConfig.MAX_NETWORK_OFFSET,
+            stepperRow(root, "左右偏移", config.speedOffsetX,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_NETWORK_OFFSET,
+                max = BatteryStyleConfig.MAX_NETWORK_OFFSET,
                 get = { config.speedOffsetX },
                 set = { config = config.copy(speedOffsetX = it) })
         }
 
         // ---- 胶囊 ----
         group(root, "胶囊") {
-            sizeSlider(root, "高度", config.pillHeight,
-                BatteryStyleConfig.MIN_PILL_HEIGHT, BatteryStyleConfig.MAX_PILL_HEIGHT,
-                StyleConfigProvider.KEY_PILL_HEIGHT,
+            stepperRow(root, "高度", config.pillHeight,
+                step = 0.1f,
+                min = BatteryStyleConfig.MIN_PILL_HEIGHT, max = BatteryStyleConfig.MAX_PILL_HEIGHT,
                 get = { config.pillHeight },
                 set = { config = config.copy(pillHeight = it) })
 
-            sizeSlider(root, "宽度（0=自适应）", config.pillWidth,
-                BatteryStyleConfig.MIN_PILL_WIDTH, BatteryStyleConfig.MAX_PILL_WIDTH,
-                StyleConfigProvider.KEY_PILL_WIDTH,
+            stepperRow(root, "宽度（0=自适应）", config.pillWidth,
+                step = 0.1f,
+                min = BatteryStyleConfig.MIN_PILL_WIDTH, max = BatteryStyleConfig.MAX_PILL_WIDTH,
                 get = { config.pillWidth },
                 set = { config = config.copy(pillWidth = it) })
 
-            offsetButtons(root, "上下偏移（正=下）", config.pillOffsetY,
-                BatteryStyleConfig.MAX_PILL_OFFSET,
+            stepperRow(root, "上下偏移（正=下）", config.pillOffsetY,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_PILL_OFFSET,
+                max = BatteryStyleConfig.MAX_PILL_OFFSET,
                 get = { config.pillOffsetY },
                 set = { config = config.copy(pillOffsetY = it) })
 
-            offsetButtons(root, "左右偏移", config.pillOffsetX,
-                BatteryStyleConfig.MAX_PILL_OFFSET,
+            stepperRow(root, "左右偏移", config.pillOffsetX,
+                step = 0.5f, min = -BatteryStyleConfig.MAX_PILL_OFFSET,
+                max = BatteryStyleConfig.MAX_PILL_OFFSET,
                 get = { config.pillOffsetX },
                 set = { config = config.copy(pillOffsetX = it) })
         }
@@ -206,63 +232,72 @@ class SettingsActivity : Activity() {
     // ---------------------------------------------------------------- 控件
 
     /**
-     * 偏移类控件：用「－ 当前值 ＋」按钮，步进 0.5dp。
+     * 显示 / 隐藏开关：一行“标签  [开/关]”，点这一行切换。
      *
-     * 左右和上下都用同一套按钮，保持操作一致。
+     * 用 TextView 做成一个紧凑的开关样式（不依赖 androidx SwitchCompat，
+     * 这个模块没引 material 组件）。
      */
-    private fun offsetButtons(
+    private fun showSwitch(
         root: LinearLayout,
         label: String,
-        initial: Float,
-        limit: Float,
-        get: () -> Float,
-        set: (Float) -> Unit,
+        get: () -> Boolean,
+        set: (Boolean) -> Unit,
     ) {
         val ctx = this
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-        }
-        val valueText = TextView(ctx).apply {
-            text = "%s  %.1f".format(label, initial)
             setPadding(0, dp(6), 0, dp(6))
+            isClickable = true
         }
-        row.addView(valueText, LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val nameView = TextView(ctx).apply { text = label }
+        val stateView = TextView(ctx).apply {
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+        }
 
-        fun clamp(v: Float) = v.coerceIn(-limit, limit)
-        fun apply(v: Float) {
-            val c = clamp(v)
-            set(c)
-            valueText.text = "%s  %.1f".format(label, c)
+        fun refresh() {
+            val on = get()
+            stateView.text = if (on) "显示中" else "已隐藏"
+            stateView.setBackgroundColor(
+                if (on) Color.parseColor("#336699FF") else Color.parseColor("#33AAAAAA"))
+        }
+
+        row.setOnClickListener {
+            set(!get())
             StyleConfigProvider.save(ctx, config)
             applyToPreview()
+            refresh()
         }
 
-        row.addView(button("－") { apply(get() - 0.5f) },
-            LinearLayout.LayoutParams(dp(44), dp(36)))
-        row.addView(button("＋") { apply(get() + 0.5f) },
-            LinearLayout.LayoutParams(dp(44), dp(36)))
-
+        row.addView(nameView, LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(stateView, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(row, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
+            topMargin = dp(4)
         })
 
-        // 供「恢复默认」把值推回默认 0
-        allControls.add {
-            valueText.text = "%s  %.1f".format(label, 0f)
-        }
+        refresh()
+        // 供「恢复默认」把显示状态推回刷新（config 那时已被设为 DEFAULT）
+        allControls.add { refresh() }
     }
 
-    /** 尺寸类控件：「－ 当前值 ＋」，步进 0.1。 */
-    private fun sizeSlider(
+    /**
+     * 统一的数值控件：「标签  当前值   － ＋」—— 从左到右依次是
+     * 标签（占满剩余宽度）、数值、减、加。
+     *
+     * 之前两种控件排版不一致（一种 － 在左、一种 － 在右），现在统一成这一种。
+     */
+    private fun stepperRow(
         root: LinearLayout,
         label: String,
         initial: Float,
+        step: Float,
         min: Float,
         max: Float,
-        key: String,
         get: () -> Float,
         set: (Float) -> Unit,
     ) {
@@ -271,21 +306,33 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val valueText = TextView(ctx).apply { text = "%s  %.1f".format(label, initial) }
 
+        // 标签 + 数值写在同一行："字号   5.0"
+        val nameText = TextView(ctx).apply { text = label }
+        val valueView = TextView(ctx).apply {
+            text = "%.1f".format(initial)
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        fun refresh() {
+            valueView.text = "%.1f".format(get())
+        }
         fun apply(v: Float) {
             val c = v.coerceIn(min, max)
             set(c)
-            valueText.text = "%s  %.1f".format(label, c)
+            refresh()
             StyleConfigProvider.save(ctx, config)
             applyToPreview()
         }
 
-        row.addView(button("－") { apply(get() - 0.1f) },
-            LinearLayout.LayoutParams(dp(44), dp(36)))
-        row.addView(valueText, LinearLayout.LayoutParams(
+        row.addView(nameText, LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(button("＋") { apply(get() + 0.1f) },
+        row.addView(valueView, LinearLayout.LayoutParams(
+            dp(64), ViewGroup.LayoutParams.WRAP_CONTENT))
+        row.addView(button("－") { apply(get() - step) },
+            LinearLayout.LayoutParams(dp(44), dp(36)))
+        row.addView(button("＋") { apply(get() + step) },
             LinearLayout.LayoutParams(dp(44), dp(36)))
 
         root.addView(row, LinearLayout.LayoutParams(
@@ -293,9 +340,8 @@ class SettingsActivity : Activity() {
             topMargin = dp(8)
         })
 
-        allControls.add {
-            valueText.text = "%s  %.1f".format(label, defaultOf(key))
-        }
+        // 供「恢复默认」把数值推回默认
+        allControls.add { refresh() }
     }
 
     private fun button(text: String, onClick: () -> Unit): TextView = TextView(this).apply {
@@ -305,17 +351,6 @@ class SettingsActivity : Activity() {
         setOnClickListener { onClick() }
         setBackgroundColor(Color.parseColor("#22777777"))
         setPadding(0, 0, 0, 0)
-    }
-
-    /** 取某个 key 的默认值，供「恢复默认」把控件推回默认值。 */
-    private fun defaultOf(key: String): Float = when (key) {
-        StyleConfigProvider.KEY_NETWORK_TYPE_SIZE -> BatteryStyleConfig.DEFAULT_NETWORK_TYPE_SIZE
-        StyleConfigProvider.KEY_SPEED_SIZE -> BatteryStyleConfig.DEFAULT_SPEED_SIZE
-        StyleConfigProvider.KEY_SIGNAL_HEIGHT -> BatteryStyleConfig.DEFAULT_SIGNAL_HEIGHT
-        StyleConfigProvider.KEY_BATTERY_NUMBER_SIZE -> BatteryStyleConfig.DEFAULT_BATTERY_NUMBER_SIZE
-        StyleConfigProvider.KEY_PILL_HEIGHT -> BatteryStyleConfig.DEFAULT_PILL_HEIGHT
-        StyleConfigProvider.KEY_PILL_WIDTH -> BatteryStyleConfig.DEFAULT_PILL_WIDTH
-        else -> 0f
     }
 
     private fun applyToPreview() {

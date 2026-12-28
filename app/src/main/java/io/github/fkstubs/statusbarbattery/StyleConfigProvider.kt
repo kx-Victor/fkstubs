@@ -51,6 +51,11 @@ class StyleConfigProvider : ContentProvider() {
             prefs.getFloat(KEY_NUMBER_OFFSET_Y, BatteryStyleConfig.DEFAULT_OFFSET),
             prefs.getFloat(KEY_SIGNAL_OFFSET_X, BatteryStyleConfig.DEFAULT_OFFSET),
             prefs.getFloat(KEY_SIGNAL_OFFSET_Y, BatteryStyleConfig.DEFAULT_OFFSET),
+            // 四个显示开关：用 1f/0f 存（与其他列类型保持一致：全是 float）
+            prefs.getFloat(KEY_SHOW_NETWORK_TYPE, if (BatteryStyleConfig.DEFAULT_SHOW) 1f else 0f),
+            prefs.getFloat(KEY_SHOW_SIGNAL, if (BatteryStyleConfig.DEFAULT_SHOW) 1f else 0f),
+            prefs.getFloat(KEY_SHOW_BATTERY_NUMBER, if (BatteryStyleConfig.DEFAULT_SHOW) 1f else 0f),
+            prefs.getFloat(KEY_SHOW_SPEED, if (BatteryStyleConfig.DEFAULT_SHOW) 1f else 0f),
         ))
         return c
     }
@@ -76,6 +81,10 @@ class StyleConfigProvider : ContentProvider() {
                 values.getAsFloat(KEY_NUMBER_OFFSET_Y)?.let { putFloat(KEY_NUMBER_OFFSET_Y, it) }
                 values.getAsFloat(KEY_SIGNAL_OFFSET_X)?.let { putFloat(KEY_SIGNAL_OFFSET_X, it) }
                 values.getAsFloat(KEY_SIGNAL_OFFSET_Y)?.let { putFloat(KEY_SIGNAL_OFFSET_Y, it) }
+                values.getAsFloat(KEY_SHOW_NETWORK_TYPE)?.let { putFloat(KEY_SHOW_NETWORK_TYPE, it) }
+                values.getAsFloat(KEY_SHOW_SIGNAL)?.let { putFloat(KEY_SHOW_SIGNAL, it) }
+                values.getAsFloat(KEY_SHOW_BATTERY_NUMBER)?.let { putFloat(KEY_SHOW_BATTERY_NUMBER, it) }
+                values.getAsFloat(KEY_SHOW_SPEED)?.let { putFloat(KEY_SHOW_SPEED, it) }
             }.commit()
             requireNotNull(context).contentResolver.notifyChange(uri, null, true)
         }
@@ -109,6 +118,10 @@ class StyleConfigProvider : ContentProvider() {
         const val COL_NUMBER_OFFSET_Y = "number_offset_y"
         const val COL_SIGNAL_OFFSET_X = "signal_offset_x"
         const val COL_SIGNAL_OFFSET_Y = "signal_offset_y"
+        const val COL_SHOW_NETWORK_TYPE = "show_network_type"
+        const val COL_SHOW_SIGNAL = "show_signal"
+        const val COL_SHOW_BATTERY_NUMBER = "show_battery_number"
+        const val COL_SHOW_SPEED = "show_speed"
 
         private val COLUMNS = arrayOf(
             COL_NETWORK_TYPE_SIZE,
@@ -127,6 +140,10 @@ class StyleConfigProvider : ContentProvider() {
             COL_NUMBER_OFFSET_Y,
             COL_SIGNAL_OFFSET_X,
             COL_SIGNAL_OFFSET_Y,
+            COL_SHOW_NETWORK_TYPE,
+            COL_SHOW_SIGNAL,
+            COL_SHOW_BATTERY_NUMBER,
+            COL_SHOW_SPEED,
         )
 
         // 供 SettingsActivity 引用（与 ContentValues 的列名一致）
@@ -146,6 +163,10 @@ class StyleConfigProvider : ContentProvider() {
         val KEY_NUMBER_OFFSET_Y = COL_NUMBER_OFFSET_Y
         val KEY_SIGNAL_OFFSET_X = COL_SIGNAL_OFFSET_X
         val KEY_SIGNAL_OFFSET_Y = COL_SIGNAL_OFFSET_Y
+        val KEY_SHOW_NETWORK_TYPE = COL_SHOW_NETWORK_TYPE
+        val KEY_SHOW_SIGNAL = COL_SHOW_SIGNAL
+        val KEY_SHOW_BATTERY_NUMBER = COL_SHOW_BATTERY_NUMBER
+        val KEY_SHOW_SPEED = COL_SHOW_SPEED
 
         private fun diag(msg: String) {
             Diag.logger?.invoke(msg)
@@ -196,6 +217,10 @@ class StyleConfigProvider : ContentProvider() {
                         numberOffsetY = it.getFloat(it.getColumnIndexOrThrow(COL_NUMBER_OFFSET_Y)),
                         signalOffsetX = it.getFloat(it.getColumnIndexOrThrow(COL_SIGNAL_OFFSET_X)),
                         signalOffsetY = it.getFloat(it.getColumnIndexOrThrow(COL_SIGNAL_OFFSET_Y)),
+                        showNetworkType = it.getFloat(it.getColumnIndexOrThrow(COL_SHOW_NETWORK_TYPE)) > 0.5f,
+                        showSignal = it.getFloat(it.getColumnIndexOrThrow(COL_SHOW_SIGNAL)) > 0.5f,
+                        showBatteryNumber = it.getFloat(it.getColumnIndexOrThrow(COL_SHOW_BATTERY_NUMBER)) > 0.5f,
+                        showSpeed = it.getFloat(it.getColumnIndexOrThrow(COL_SHOW_SPEED)) > 0.5f,
                     ).clamped()
                 }.getOrNull()
             }
@@ -225,6 +250,10 @@ class StyleConfigProvider : ContentProvider() {
                 put(COL_NUMBER_OFFSET_Y, c.numberOffsetY)
                 put(COL_SIGNAL_OFFSET_X, c.signalOffsetX)
                 put(COL_SIGNAL_OFFSET_Y, c.signalOffsetY)
+                put(COL_SHOW_NETWORK_TYPE, if (c.showNetworkType) 1f else 0f)
+                put(COL_SHOW_SIGNAL, if (c.showSignal) 1f else 0f)
+                put(COL_SHOW_BATTERY_NUMBER, if (c.showBatteryNumber) 1f else 0f)
+                put(COL_SHOW_SPEED, if (c.showSpeed) 1f else 0f)
             }
             // 只写 provider。不再双写文件（文件写不进去会留陈旧值，反而造成两边不一致）
             runCatching { context.contentResolver.update(CONTENT_URI, values, null, null) }

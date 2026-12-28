@@ -98,6 +98,14 @@ internal class BracketBatteryView(context: Context) : View(context) {
             invalidate()
         }
 
+    /** 是否联网（Wi-Fi 已连接 或 移动数据已开）。不联网就不画底部网速。 */
+    var online: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     /** 亮色/暗色状态栏下文字颜色会变化，由 onDarkChanged 驱动。 */
     var darkIntensity: Float = 0f
         set(value) {
@@ -174,13 +182,21 @@ internal class BracketBatteryView(context: Context) : View(context) {
 
     // ---------------------------------------------------------------- 布局坐标
 
+    /** 电量数字的基准 baseline（不含用户偏移）. */
+    private val numberBaseBaseline get(): Float = pillHeight * 0.66f
+
     /** 电量数字的 baseline。整体上提，给底部网速留出安全间距。 */
     private val numberBaseline get(): Float =
-        pillHeight * 0.66f + dp(styleConfig.numberOffsetY)
+        numberBaseBaseline + dp(styleConfig.numberOffsetY)
 
-    /** 左侧信号格底边（与数字底部对齐）。 */
+    /**
+     * 信号格底边。
+     *
+     * 注意：基准是 [numberBaseBaseline]（**不含** numberOffsetY）——
+     * 信号格和电量数字的上下偏移是独立的，不能互相绑定。
+     */
     private val signalBaseline get(): Float =
-        numberBaseline - dp(styleConfig.batteryNumberSize * 0.16f) + dp(styleConfig.signalOffsetY)
+        numberBaseBaseline - dp(styleConfig.batteryNumberSize * 0.16f) + dp(styleConfig.signalOffsetY)
 
     /**
      * 网速 baseline。
@@ -194,9 +210,12 @@ internal class BracketBatteryView(context: Context) : View(context) {
     /**
      * 网络制式绘制在左侧信号格正上方（类似系统原生的「制式在信号上方」样式）。
      * 如果左侧没插卡（没有信号格），就放在胶囊左端。
+     *
+     * 基准用 [numberBaseBaseline]（**不含** signalOffsetY / numberOffsetY）——
+     * 网络制式的上下位置只由它自己的 networkOffsetY（canvas.translate）控制。
      */
     private val networkBaseline get(): Float =
-        (signalBaseline - signalRodMaxHeight - dp(0.4f))
+        (numberBaseBaseline - dp(styleConfig.batteryNumberSize * 0.16f) - signalRodMaxHeight - dp(0.4f))
         .coerceAtLeast(dp(styleConfig.networkTypeSize) * 0.95f)
 
     /** 电量数字的水平偏移（px）。 */
@@ -294,15 +313,17 @@ internal class BracketBatteryView(context: Context) : View(context) {
         drawPill(canvas, w, h, chargeTint)
 
         // 网络制式（及 Wi-Fi 图标）：按配置做上下左右偏移
-        canvas.save()
-        canvas.translate(dp(styleConfig.networkOffsetX), dp(styleConfig.networkOffsetY))
-        drawNetworkType(canvas, cx, contentColor)
-        canvas.restore()
+        if (styleConfig.showNetworkType) {
+            canvas.save()
+            canvas.translate(dp(styleConfig.networkOffsetX), dp(styleConfig.networkOffsetY))
+            drawNetworkType(canvas, cx, contentColor)
+            canvas.restore()
+        }
 
-        drawBatteryNumber(canvas, cx, chargeTint)
+        if (styleConfig.showBatteryNumber) drawBatteryNumber(canvas, cx, chargeTint)
         // 信号格固定用状态栏内容色，不跟充电变色
-        drawSignals(canvas, cx, contentColor)
-        drawSpeed(canvas, cx, contentColor)
+        if (styleConfig.showSignal) drawSignals(canvas, cx, contentColor)
+        if (styleConfig.showSpeed) drawSpeed(canvas, cx, contentColor)
 
         canvas.restore()
     }
@@ -444,17 +465,18 @@ internal class BracketBatteryView(context: Context) : View(context) {
 
     /**
      * 数字两侧的信号格。
-     * 左侧 = 当前数据卡，右侧 = 另一张卡；没插卡就不画。
+     * 左侧 = SIM1（卡槽0），右侧 = SIM2（卡槽1）；没插卡就不画。
+     *
+     * 注意：信号格位置**不跟着数字的 numberOffsetX 走** ——
+     * 两者各自独立受 signalOffsetX 控制（用户要求：电量和信号上下左右移动不绑定）。
      */
     private fun drawSignals(canvas: Canvas, cx: Float, color: Int) {
         numberPaint.textSize = dp(styleConfig.batteryNumberSize)
         val numW = numberPaint.measureText(batteryLevel.toString())
 
-        // 信号格以数字为中心定位，所以数字自己也可能被 numberOffsetX 移动过；
-        // 跟随数字位置走，再加上信号格自己的 signalOffsetX。
-        val centerX = cx + numberOffsetXPx
-        val leftBoxRight = centerX - numW / 2f - dp(1.5f) + signalOffsetXPx
-        val rightBoxLeft = centerX + numW / 2f + dp(1.5f) + signalOffsetXPx
+        val centerX = cx + signalOffsetXPx
+        val leftBoxRight = centerX - numW / 2f - dp(1.5f)
+        val rightBoxLeft = centerX + numW / 2f + dp(1.5f)
 
         if (hasLeftSim) {
             drawSignalBars(canvas, leftBoxRight - signalBoxWidth, leftBoxRight, color, leftSignal)
@@ -496,8 +518,9 @@ internal class BracketBatteryView(context: Context) : View(context) {
         }
     }
 
-    /** 底部：实时网速。 */
+    /** 底部：实时网速。未联网时不画（Wi-Fi 无连接 且 移动数据未开）。 */
     private fun drawSpeed(canvas: Canvas, cx: Float, color: Int) {
+        if (!online) return
         smallPaint.color = color
         smallPaint.textSize = dp(styleConfig.speedSize)
         canvas.drawText(

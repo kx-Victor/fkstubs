@@ -45,6 +45,18 @@ internal object BatteryRenderer {
     /** 当前生效的尺寸配置。 */
     private var styleConfig: BatteryStyleConfig = BatteryStyleConfig.DEFAULT
 
+    /** 上次打「读不到系统网速」日志的时间（秒），用于限流。 */
+    private var lastSysSpeedMissLog = 0L
+
+    /** 上一次显示的网速文本，用于在两路都拿不到有效值时沿用，避免冒死 0.00。 */
+    private var lastSpeedText = ""
+
+    /** 文本是不是零值（"0KB/S" / "0.00KB/S" 之类）。 */
+    private fun isZeroSpeed(text: String): Boolean {
+        val d = text.substringBefore('/').trim()
+        return d.toDoubleOrNull()?.let { it <= 0.0 } ?: true
+    }
+
     /** 读配置，失败就用当前缓存。 */
     private fun currentStyle(context: Context): BatteryStyleConfig {
         val cfg = runCatching { StyleConfigProvider.load(context) }.getOrElse {
@@ -195,7 +207,7 @@ internal object BatteryRenderer {
         // 6. 锁屏/亮屏重建后可能很晚才把原电池改回来，持续盯一阵
         scheduleRehideWatch(host)
         // 7. 最可靠：自定义视图每次重绘前检查一次 host 是否被改回可见
-        watchWithDrawCallback(host, custom)
+        watchWithDrawCallback(host)
     }
 
     /**
@@ -212,8 +224,11 @@ internal object BatteryRenderer {
             log("hideNativeStatusIcons: no icon root found")
             return
         }
-        if (lastWalkRoots != roots) {
-            lastWalkRoots = roots
+        // 日志只在「真正变化」时打：roots 顺序会随遍历时机变化（walk root 有多个），
+        // 直接比 List 会每秒都算「变了」→ 日志爆炸。这里比排序后的类名。
+        val rootsSig = roots.map { it.javaClass.name }.sorted()
+        if (lastWalkRoots != rootsSig) {
+            lastWalkRoots = rootsSig
             log("walkRoots=" + roots.joinToString { it.javaClass.simpleName })
         }
         val res = host.resources
@@ -250,8 +265,17 @@ internal object BatteryRenderer {
             val looksLikeSlot = name.contains("StatusBarIconView") ||
                 name.contains("SingleBindableStatusBarIcon") ||
                 name.contains("ModernStatusBar") ||
-                name.contains("StatusBarIcon")
+                name.contains("StatusBarIcon") ||
+                // ColorOS 17 的无 SIM 卡提示 / 信号图标用这个类（无 id，宽度 42）。
+                // 它没有 visibleState 字段，所以只能靠可见性判。
+                name.contains("StatIconView")
             if (!looksLikeSlot) return false
+
+            // StatIconView 没有 visibleState；它大多数是 GONE 占位（w0/h0）。
+            // 只隐藏真的在显示的（已 hide 过的会变成 GONE，下次自然跳过）。
+            if (name.contains("StatIconView")) {
+                return v.visibility == View.VISIBLE && v.width > 0
+            }
 
             // 找不到 visibleState 字段（不同 ColorOS 版本字段名/声明位置可能不同）时，
             // 宁可当成槽位也要隐藏 —— 反正这个子树里只有状态栏图标。
@@ -272,7 +296,38 @@ internal object BatteryRenderer {
             return true
         }
 
+        /**
+         * 这个图标槽位要不要隐藏。
+         *
+         * 只隐藏「我们已经在胶囊里代画的」四类：网速 / Wi-Fi / 信号 / 无 SIM 卡。
+         * 蓝牙、闹钟、静音、VPN、定位、相机…这些胶囊里没画，必须保留。
+         */
+        fun shouldHideIcon(v: View): Boolean {
+            val name = v.javaClass.name
+            // 1) 类名能直接确定「胶囊已代画」的：网速 / Wi-Fi / 信号
+            if (name.contains("NetworkSpeed", ignoreCase = true)) return true
+            if (name.contains("ModernStatusBarWifi", ignoreCase = true)) return true
+            if (name.contains("SingleBindableStatusBarIcon", ignoreCase = true)) return true
+
+            // 2) 其余槽位（StatIconView / StatusBarIconView …）是通用容器：
+            //    里面可能是蓝牙 / 闹钟 / 静音 / 无SIM / 信号…
+            //    看 contentDescription 文本区分。
+            val desc = (v.contentDescription ?: "").toString()
+            // 「无SIM卡」「无服务」「仅限紧急呼叫」之类 → 隐藏
+            if (isNoSimText(desc)) return true
+            // 信号图标（带信号描述） → 隐藏
+            if (desc.contains("信号") || desc.contains("signal", ignoreCase = true)) return true
+
+            // 其余一律保留（蓝牙 / 闹钟 / 静音 / VPN / 定位 ...）
+            return false
+        }
+
         fun walk(v: View) {
+            // 系统网速视图：登记下来，网速文案直接读它（系统自己算的数字）。
+            // 注意在 hide() 之前登记，且只登记不修改，避免打断系统的刷新。
+            if (v.id == speedViewId || SystemNetworkSpeed.isSpeedView(v)) {
+                SystemNetworkSpeed.register(v)
+            }
             val id = v.id
             if (id != 0 && ids.contains(id)) {
                 hit++
@@ -286,10 +341,12 @@ internal object BatteryRenderer {
                     hide(v)
                 }
             } else if (isIconSlot(v)) {
-                // 其余状态栏图标槽位（蓝牙 / 静音 / VPN / 定位 / 相机 ...）
-                // 新卡片已经把这些信息都拢进胶囊了，槽位还在就会和胶囊重叠。
-                hit++
-                hide(v)
+                // 其余状态栏图标槽位：只隐藏我们已经在胶囊里代画的（网速/信号/Wi-Fi/无SIM）。
+                // 蓝牙、闹钟、静音…这些我们没画，必须保留，否则会一并被撓。
+                if (shouldHideIcon(v)) {
+                    hit++
+                    hide(v)
+                }
             }
             if (v is ViewGroup) {
                 for (i in 0 until v.childCount) walk(v.getChildAt(i))
@@ -302,29 +359,8 @@ internal object BatteryRenderer {
         // 移除后会在 setNetWorkSpeedIcon 里崩掉，导致 LSPosed 把模块拉进安全模式。
     }
 
-    private var lastWalkRoots: List<View>? = null
-
-    private fun findStatusBarIconContainer(host: View): View? {
-        // 1) 先看 host 自己所在的窗口能不能找到 statusIcons。
-        //    锁屏的 host 就在 KeyguardStatusBarView 那一棵里，这一步就能盖住锁屏。
-        val ownWindow = runCatching {
-            var cur: View = host
-            var g = 0
-            while (g++ < 20) {
-                val p = cur.parent as? View ?: break
-                cur = p
-            }
-            cur
-        }.getOrNull()
-        if (ownWindow != null && containsStatusIcons(ownWindow)) return ownWindow
-
-        // 2) 退回真正的状态栏窗口。
-        val statusBarRoot = findStatusBarWindowView(host)
-        if (statusBarRoot != null) return statusBarRoot
-
-        // 3) 实在找不到，就用 host 自己那棵（旧逻辑）
-        return ownWindow
-    }
+    /** roots 的「签名」（排序后的类名），只用来判断要不要打日志，避开顺序抖动。 */
+    private var lastWalkRoots: List<String>? = null
 
     /**
      * 把全部“可能带原生状态栏图标的根”都列出来。
@@ -377,41 +413,6 @@ internal object BatteryRenderer {
         if (roots.isEmpty() && ownWindow != null) roots.add(ownWindow)
         return roots
     }
-
-    /**
-     * 拿真正的状态栏窗口根视图（com.android.systemui.statusbar.window.StatusBarWindowView）。
-     *
-     * host 可能在另一个窗口里（控制中心 / 锁屏），所以不能从 host 往上找，
-     * 而是通过 WindowManagerGlobal 拿所有窗口根，再按类名挑。
-     */
-    private fun findStatusBarWindowView(host: View): View? {
-        // 1) 先从 host 自身往上找（最常见情况，省一次反射）
-        var cur: View? = host
-        var guard = 0
-        while (cur != null && guard++ < 16) {
-            if (cur.javaClass.name.contains("StatusBarWindowView")) return cur
-            cur = cur.parent as? View
-        }
-
-        // 2) 再从 WindowManagerGlobal.mViews 里挑。
-        //
-        // 注意：mViews 里可能同时存在多个 StatusBarWindowView（重建/残留），
-        // 挑到旧的那个会扫到 0 个图标槽（实测旧实例里一个 StatusBarIconView 都没有）。
-        // 所以这里遍历所有候选，优先选「里面真的有状态栏图标容器」的那个。
-        return runCatching {
-            val wmg = Class.forName("android.view.WindowManagerGlobal")
-            val inst = wmg.getMethod("getInstance").invoke(null)
-            val f = wmg.getDeclaredField("mViews").apply { isAccessible = true }
-            val views = f.get(inst) as? List<*> ?: return@runCatching null
-            val candidates = views.mapNotNull { o ->
-                val v = o as? View ?: return@mapNotNull null
-                if (v.javaClass.name.contains("StatusBarWindowView")) v else null
-            }
-            if (candidates.isEmpty()) return@runCatching null
-            candidates.firstOrNull { containsStatusIcons(it) } ?: candidates.first()
-        }.getOrNull()
-    }
-
     /** 看一棵视图树里是不是真的有 statusIcons 容器（用来分辨真假/新旧实例）。 */
     private fun containsStatusIcons(root: View): Boolean {
         // 上限放宽到 50000：状态栏窗口的 Compose 互操作子树很容易超过 4000 个节点，
@@ -455,10 +456,14 @@ internal object BatteryRenderer {
     private var cachedIds: List<Int>? = null
     private var cachedCarrierId: Int? = null
     private var cachedPkg: String? = null
+    /** 系统网速视图的资源 id（network_speed），用于登记给 [SystemNetworkSpeed]。 */
+    private var speedViewId: Int = 0
 
     private fun nativeIdsCache(pkg: String, res: android.content.res.Resources): List<Int>? {
         if (cachedPkg != pkg) {
             cachedPkg = pkg
+            speedViewId = runCatching { res.getIdentifier("network_speed", "id", pkg) }
+                .getOrDefault(0)
             cachedIds = listOf(
                 "network_speed",  // 网速
                 "wifi_combo",     // Wi-Fi
@@ -500,9 +505,9 @@ internal object BatteryRenderer {
      * 把 rehide 挂到视图树的重绘回调上。
      * 比定时器灵感：只要屏幕在刷新就会检查，息屏/亮屏/锁屏切换都躲不掉。
      */
-    private fun watchWithDrawCallback(host: View, custom: BracketBatteryView) {
-        // host 和 custom 共享同一棵视图树的 ViewTreeObserver，
-        // 挂 host 上比仅挂 custom 更早/更可靠（系统改完 visibility 马上就被压回去）。
+    private fun watchWithDrawCallback(host: View) {
+        // ViewTreeObserver 是整棵视图树共享的，
+        // 挂 host 上比仅挂自定义视图更早/更可靠（系统改完 visibility 马上就被压回去）。
         val vto = host.viewTreeObserver
         val listener = android.view.ViewTreeObserver.OnDrawListener {
             rehide(host)
@@ -603,12 +608,37 @@ internal object BatteryRenderer {
 
         // --- 网速 + 网络制式 + 双卡信号：统一推给所有活着的卡片 ---
         speedExecutor.scheduleAtFixedRate({
-            val text = NetworkSpeed.sample()
             val type = NetworkState.currentType(ctx)
             val sim = SimState.current(ctx)
+            // 是否联网（Wi-Fi 已连接 / 移动数据已开）：不联网就不显示底部网速
+            val online = NetworkState.isOnline(ctx)
+            // 自己采样的网速在后台线程算（TrafficStats 两帧相减），只当系统值读不到时的兜底
+            val fallbackText = NetworkSpeed.sample()
+            val nowSec = System.currentTimeMillis() / 1000
             handler.post {
+                // 网速优先用系统自己算好的文本（系统网速视图里显示的）——
+                // 主线程读，和系统同一秒刷新，数字/单位规则完全一致。
+                val sysText = SystemNetworkSpeed.current()
+                // 系统给 0（飞行模式 / 刚连上 / 切网）时 current() 会返回 null，
+                // 这时才走自己扣掉 lo 的兜底采样；两个都是空就沿用上一次的显示，
+                // 避免下载过程中冒一下死 0.00。
+                val candidate = sysText ?: fallbackText
+                val text = if (sysText == null && isZeroSpeed(candidate)) {
+                    lastSpeedText
+                } else {
+                    candidate
+                }
+                if (text.isNotEmpty()) lastSpeedText = text
+                if (sysText == null) {
+                    // 读不到系统值就要靠兜底了，日志最多每 10 秒打一次，避免刷屏
+                    if (nowSec - lastSysSpeedMissLog >= 10) {
+                        lastSysSpeedMissLog = nowSec
+                        log("system speed unavailable, fallback: $candidate (${SystemNetworkSpeed.describe()})")
+                    }
+                }
                 for (v in allCustomViews.toList()) {
                     v.networkSpeedText = text
+                    if (v.online != online) v.online = online
                     if (v.networkType != type) v.networkType = type
                     if (v.hasLeftSim != sim.hasLeftSim) v.hasLeftSim = sim.hasLeftSim
                     if (v.hasRightSim != sim.hasRightSim) v.hasRightSim = sim.hasRightSim

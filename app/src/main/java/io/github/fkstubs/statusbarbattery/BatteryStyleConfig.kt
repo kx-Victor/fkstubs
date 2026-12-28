@@ -39,6 +39,16 @@ data class BatteryStyleConfig(
     val signalOffsetX: Float = DEFAULT_OFFSET,
     /** 信号格垂直偏移（dp，正=下） */
     val signalOffsetY: Float = DEFAULT_OFFSET,
+
+    // ---- 各元素是否显示（用户可在设置里关掉）----
+    /** 是否显示网络制式（含 Wi-Fi 图标） */
+    val showNetworkType: Boolean = DEFAULT_SHOW,
+    /** 是否显示信号格 */
+    val showSignal: Boolean = DEFAULT_SHOW,
+    /** 是否显示电量数字 */
+    val showBatteryNumber: Boolean = DEFAULT_SHOW,
+    /** 是否显示网速 */
+    val showSpeed: Boolean = DEFAULT_SHOW,
 ) {
 
     /** 把越界值夹回合法范围，避免外部传入脏数据撑爆状态栏。 */
@@ -59,6 +69,11 @@ data class BatteryStyleConfig(
         numberOffsetY = numberOffsetY.coerceIn(MIN_OFFSET, MAX_NETWORK_OFFSET),
         signalOffsetX = signalOffsetX.coerceIn(MIN_OFFSET, MAX_NETWORK_OFFSET),
         signalOffsetY = signalOffsetY.coerceIn(MIN_OFFSET, MAX_NETWORK_OFFSET),
+        // 开关类不做范围夹紧（本来就是 Boolean）
+        showNetworkType = showNetworkType,
+        showSignal = showSignal,
+        showBatteryNumber = showBatteryNumber,
+        showSpeed = showSpeed,
     )
 
     companion object {
@@ -70,27 +85,28 @@ data class BatteryStyleConfig(
         const val DEFAULT_PILL_HEIGHT = 20f
         const val DEFAULT_PILL_WIDTH = 0f
         const val DEFAULT_OFFSET = 0f
+        const val DEFAULT_SHOW = true
 
         // ---- 上限 / 下限 ----
-        const val MIN_TEXT = 3f
-        const val MIN_SIGNAL = 3f
-        const val MIN_PILL_HEIGHT = 12f
+        const val MIN_TEXT = 1f
+        const val MIN_SIGNAL = 1f
+        const val MIN_PILL_HEIGHT = 8f
         const val MIN_PILL_WIDTH = 0f
-        const val MIN_OFFSET = -12f
+        const val MIN_OFFSET = -30f
 
         /** 上限：字号不能大到把 20dp 的胶囊撑爆 */
-        const val MAX_NETWORK_TYPE_SIZE = 8f
-        const val MAX_SPEED_SIZE = 8f
-        const val MAX_BATTERY_NUMBER_SIZE = 16f
-        const val MAX_SIGNAL_HEIGHT = 10f
+        const val MAX_NETWORK_TYPE_SIZE = 16f
+        const val MAX_SPEED_SIZE = 16f
+        const val MAX_BATTERY_NUMBER_SIZE = 30f
+        const val MAX_SIGNAL_HEIGHT = 20f
         /** 胶囊高度上限（状态栏本身约 24~28dp） */
-        const val MAX_PILL_HEIGHT = 26f
+        const val MAX_PILL_HEIGHT = 40f
         /** 胶囊宽度上限（状态栏右侧空间有限） */
-        const val MAX_PILL_WIDTH = 60f
+        const val MAX_PILL_WIDTH = 120f
         /** 制式偏移上限（dp） */
-        const val MAX_NETWORK_OFFSET = 12f
+        const val MAX_NETWORK_OFFSET = 30f
         /** 胶囊左右平移上限（dp） */
-        const val MAX_PILL_OFFSET = 20f
+        const val MAX_PILL_OFFSET = 40f
 
         val DEFAULT = BatteryStyleConfig()
     }

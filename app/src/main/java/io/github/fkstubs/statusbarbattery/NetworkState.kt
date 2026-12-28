@@ -1,6 +1,5 @@
 package io.github.fkstubs.statusbarbattery
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -15,17 +14,28 @@ import android.telephony.TelephonyManager
  */
 internal object NetworkState {
 
-    data class Result(val type: String, val level: Int)
-
-    @SuppressLint("MissingPermission")
-    fun current(context: Context): Result {
-        val type = networkType(context)
-        val level = signalLevel(context)
-        return Result(type, level)
-    }
-
     /** 只要网络制式文本。 */
     fun currentType(context: Context): String = networkType(context)
+
+    /**
+     * 当前是否「联网」：Wi-Fi 已连接，或者移动数据已开启。
+     *
+     * 不联网时卡片底部就不显示网速（用户要求）。
+     *
+     * 判据用 ConnectivityManager 当前的默认网络：
+     *  - Wi-Fi 传输 → 算联网
+     *  - 蜂窝传输   → 算联网
+     * 不提 NET_CAPABILITY_VALIDATED：内网 Wi-Fi 也连上了 Wi-Fi，
+     * 用户还是想看网速的（只是上不了外网）。
+     */
+    fun isOnline(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        val net = runCatching { cm.activeNetwork }.getOrNull() ?: return false
+        val caps = runCatching { cm.getNetworkCapabilities(net) }.getOrNull() ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+    }
 
     /** Wi-Fi 优先，其次看蜂窝制式。 */
     private fun networkType(context: Context): String {
@@ -53,25 +63,6 @@ internal object NetworkState {
             TelephonyManager.NETWORK_TYPE_GPRS -> "2G"
             TelephonyManager.NETWORK_TYPE_UNKNOWN -> "--"
             else -> "4G"
-        }
-    }
-
-    /**
-     * 信号等级。系统 API 的 [TelephonyManager.getSignalStrength] 返回的
-     * SignalStrength.level 是 0..4（部分 5 格机型是 0..5），
-     * 映射到卡片上的 5 个点。
-     */
-    @SuppressLint("MissingPermission")
-    private fun signalLevel(context: Context): Int {
-        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-            ?: return 0
-        val raw = runCatching { tm.signalStrength?.level ?: 0 }.getOrDefault(0)
-        return when {
-            raw <= 0 -> 0
-            raw == 1 -> 2
-            raw == 2 -> 3
-            raw == 3 -> 4
-            else -> 5
         }
     }
 }
